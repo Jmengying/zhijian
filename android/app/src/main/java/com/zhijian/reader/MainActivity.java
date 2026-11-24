@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package com.zhijian.reader;
 
 import com.getcapacitor.BridgeActivity;
 
