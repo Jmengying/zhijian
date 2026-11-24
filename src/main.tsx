@@ -24,3 +24,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <App />
   </React.StrictMode>,
 )
+
+// 通知 index.html 的兜底脚本：页面已正常渲染
+;(window as any).__zjReady = true

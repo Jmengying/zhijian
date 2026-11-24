@@ -14,6 +14,38 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // 兜底：如果 8 秒后页面仍未渲染（WebView 太旧、脚本报错、资源 404），
+      // 直接把错误显示出来，避免只看到一片白屏。
+      ;(function () {
+        var msg = ''
+        window.addEventListener('error', function (e) {
+          msg = (e && e.message) || String((e && e.error) || '')
+        })
+        window.addEventListener('unhandledrejection', function (e) {
+          msg = String((e && e.reason) || '')
+        })
+        setTimeout(function () {
+          var root = document.getElementById('root')
+          if (window.__zjReady || (root && root.children.length)) return
+          var box = document.createElement('div')
+          box.style.cssText =
+            'padding:28px 22px;box-sizing:border-box;min-height:100vh;background:#F2F2F7;color:#4A4A4C;' +
+            'font:13px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif'
+          box.innerHTML =
+            '<h3 style="margin:0 0 10px;font-size:16px;color:#17171A">应用没能启动</h3>' +
+            '<p style="margin:0 0 12px">页面没有渲染出来，通常是系统 WebView 版本过旧或资源加载失败。' +
+            '请升级「Android System WebView」（应用商店搜索）后重试，或把下面信息反馈给开发者。</p>' +
+            '<pre style="margin:0;padding:12px;background:#fff;border-radius:10px;font-size:11px;' +
+            'line-height:1.6;white-space:pre-wrap;word-break:break-all">' +
+            (msg || '没有捕获到具体错误') +
+            '\nUA: ' +
+            navigator.userAgent +
+            '</pre>'
+          document.body.appendChild(box)
+        }, 8000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
