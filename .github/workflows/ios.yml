@@ -1,0 +1,163 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      export_method:
+        description: '导出方式（已配置签名证书时生效）'
+        required: false
+        default: 'ad-hoc'
+        type: choice
+        options:
+          - ad-hoc
+          - development
+          - app-store
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build iOS
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      # 以下 secrets 全部可选：不配置时构建未签名 IPA
+      CERT_P12: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      CERT_PASSWORD: ${{ secrets.P12_PASSWORD }}
+      PROFILE_B64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+      PROFILE_NAME: ${{ secrets.PROVISIONING_PROFILE_SPECIFIER }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      EXPORT_METHOD: ${{ inputs.export_method || 'ad-hoc' }}
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 打印工具链版本
+        run: |
+          xcodebuild -version
+          node -v
+          npm -v
+          pod --version
+
+      - name: 安装依赖
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+      - name: 构建前端
+        run: npm run build
+
+      - name: 同步 Capacitor iOS 工程
+        run: npx cap sync ios
+
+      - name: 安装 CocoaPods 依赖
+        working-directory: ios/App
+        run: pod install
+
+      - name: 导入签名证书（仅在配置了 secrets 时）
+        if: env.CERT_P12 != ''
+        run: |
+          set -euo pipefail
+          KEYCHAIN=$RUNNER_TEMP/build.keychain
+          security create-keychain -p actions "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k actions "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          if [ -n "${PROFILE_B64:-}" ]; then
+            echo "$PROFILE_B64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+            mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+            cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/"
+          fi
+
+      - name: 归档（已签名）
+        if: env.CERT_P12 != ''
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/App.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            archive
+
+      - name: 导出签名 IPA
+        if: env.CERT_P12 != ''
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${EXPORT_METHOD}</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>compileBitcode</key>
+            <false/>
+            <key>stripSwiftSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/App.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist build/ExportOptions.plist
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/export/*.ipa "$GITHUB_WORKSPACE/out/ZhiJian-$(date +%Y%m%d)-signed.ipa"
+
+      - name: 归档（未签名）
+        if: env.CERT_P12 == ''
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            archive
+
+      - name: 打包未签名 IPA
+        if: env.CERT_P12 == ''
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          mkdir -p build/Payload "$GITHUB_WORKSPACE/out"
+          cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          (cd build && zip -qry "$GITHUB_WORKSPACE/out/ZhiJian-$(date +%Y%m%d)-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/out"
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhiJian-iOS
+          path: out/*.ipa
+          if-no-files-found: error
+          retention-days: 30

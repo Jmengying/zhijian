@@ -1,0 +1,34 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.build/
+gradle-home/
+release/
+shots/
+testdata/
+*.log
+*.tsbuildinfo
+.DS_Store
+
+# Capacitor 同步出来的前端副本（构建时自动生成）
+android/app/src/main/assets/public/
+ios/App/App/public/
+
+# 原生构建缓存
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+ios/App/Pods/
+ios/App/build/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/DerivedData/
+
+# 签名材料不入库（自行生成或放在 CI secrets）
+android/app/zhijian-release.jks
+*.p12
+*.mobileprovision
+
+# 第三方社区书源包（体积较大，按需自行导入）
+8月精选书源*.json

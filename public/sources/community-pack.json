@@ -1,0 +1,78 @@
+{
+  "name": "纸间示例书源包",
+  "version": 1,
+  "sources": [
+    {
+      "bookSourceName": "纸间示例 · CSS 源",
+      "bookSourceUrl": "",
+      "bookSourceGroup": "示例",
+      "bookSourceComment": "本地 HTML 站点，使用 CSS 选择器提取书籍、目录与正文，可离线体验。",
+      "enabled": true,
+      "ruleSearch": {
+        "searchUrl": "/demo-source/html/search.html?q={{key}}",
+        "bookList": "@css:.book-item",
+        "name": ".title",
+        "author": ".author",
+        "coverUrl": "@css:img@src",
+        "bookUrl": "@css:a@href",
+        "intro": ".intro",
+        "kind": ".kind",
+        "lastChapter": ".last"
+      },
+      "ruleToc": {
+        "chapterList": "@css:.chapters li",
+        "chapterName": ".chap-title",
+        "chapterUrl": "@css:a@href"
+      },
+      "ruleContent": { "content": "@css:#content" }
+    },
+    {
+      "bookSourceName": "纸间示例 · XPath 源",
+      "bookSourceUrl": "",
+      "bookSourceGroup": "示例",
+      "bookSourceComment": "本地 HTML 站点，使用 XPath 规则提取内容，支持属性节点与文本节点。",
+      "enabled": true,
+      "ruleSearch": {
+        "searchUrl": "/demo-source/html/search.html?q={{key}}",
+        "bookList": "//div[@class='book-item']",
+        "name": ".//span[@class='title']",
+        "author": ".//span[@class='author']",
+        "coverUrl": ".//img/@src",
+        "bookUrl": ".//a/@href",
+        "intro": ".//span[@class='intro']",
+        "kind": ".//span[@class='kind']",
+        "lastChapter": ".//span[@class='last']"
+      },
+      "ruleToc": {
+        "chapterList": "//li/a[@class='chapter']",
+        "chapterName": ".//span[@class='chap-title']",
+        "chapterUrl": "@href"
+      },
+      "ruleContent": { "content": "//div[@id='content']" }
+    },
+    {
+      "bookSourceName": "纸间示例 · JSON 源",
+      "bookSourceUrl": "",
+      "bookSourceGroup": "示例",
+      "bookSourceComment": "本地 JSON API，使用 JSONPath 规则，演示接口型书源。",
+      "enabled": true,
+      "ruleSearch": {
+        "searchUrl": "/demo-source/search.json?q={{key}}",
+        "bookList": "$.books[*]",
+        "name": "$.title",
+        "author": "$.author",
+        "coverUrl": "$.cover",
+        "bookUrl": "$.url",
+        "intro": "$.intro",
+        "kind": "$.kind",
+        "lastChapter": "$.lastChapter"
+      },
+      "ruleToc": {
+        "chapterList": "$.chapters[*]",
+        "chapterName": "$.title",
+        "chapterUrl": "$.url"
+      },
+      "ruleContent": { "content": "$.content" }
+    }
+  ]
+}

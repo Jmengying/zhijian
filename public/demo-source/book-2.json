@@ -1,0 +1,9 @@
+{
+  "title": "北纬四十度",
+  "author": "周原",
+  "intro": "从海边到草原，沿着北纬四十度向西。一本关于风、公路和陌生人的旅行笔记。",
+  "chapters": [
+    { "title": "第一章 出发", "url": "/demo-source/book-2/ch1.json" },
+    { "title": "第二章 风经过草原", "url": "/demo-source/book-2/ch2.json" }
+  ]
+}

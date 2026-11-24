@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "books": [
+    {
+      "title": "灯下故人",
+      "author": "苏木",
+      "kind": "文学,短篇",
+      "cover": "/demo-source/cover-1.svg",
+      "intro": "旧书店的灯每晚亮到十一点。有人来买书，有人来躲雨，也有人只是想在灯下坐一会儿。",
+      "lastChapter": "第三章 灯灭之后",
+      "url": "/demo-source/book-1.json"
+    },
+    {
+      "title": "北纬四十度",
+      "author": "周原",
+      "kind": "旅行,随笔",
+      "cover": "/demo-source/cover-2.svg",
+      "intro": "从海边到草原，沿着北纬四十度向西。一本关于风、公路和陌生人的旅行笔记。",
+      "lastChapter": "第二章 风经过草原",
+      "url": "/demo-source/book-2.json"
+    }
+  ]
+}

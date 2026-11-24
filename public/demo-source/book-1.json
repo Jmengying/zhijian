@@ -1,0 +1,10 @@
+{
+  "title": "灯下故人",
+  "author": "苏木",
+  "intro": "旧书店的灯每晚亮到十一点。有人来买书，有人来躲雨，也有人只是想在灯下坐一会儿。",
+  "chapters": [
+    { "title": "第一章 旧书店", "url": "/demo-source/book-1/ch1.json" },
+    { "title": "第二章 雨夜来客", "url": "/demo-source/book-1/ch2.json" },
+    { "title": "第三章 灯灭之后", "url": "/demo-source/book-1/ch3.json" }
+  ]
+}

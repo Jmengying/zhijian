@@ -1,0 +1,23 @@
+appId: com.zhijian.reader
+productName: ZhiJian
+copyright: Copyright © 2026 ZhiJian
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+extraMetadata:
+  main: electron/main.cjs
+asar: true
+compression: maximum
+win:
+  icon: build/icon.ico
+  target:
+    - target: portable
+      arch: [x64]
+portable:
+  artifactName: ZhiJian-${version}-portable.exe
+  requestExecutionLevel: user
+  unpackDirName: ZhiJian

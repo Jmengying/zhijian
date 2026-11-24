@@ -1,0 +1,16 @@
+{
+  "appId": "com.zhijian.reader",
+  "appName": "纸间",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "iosScheme": "capacitor"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  },
+  "android": { "allowMixedContent": true, "captureInput": true },
+  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": false }
+}

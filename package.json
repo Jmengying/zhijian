@@ -1,0 +1,43 @@
+{
+  "name": "zhijian-reader",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "纸间 · 本地优先的跨平台小说与漫画阅读器",
+  "main": "electron/main.cjs",
+  "author": "ZhiJian",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "serve": "node server.mjs",
+    "dist:android": "cd android && gradlew.bat assembleRelease",
+    "dist:win": "electron-builder --win --x64",
+    "pack:win": "node scripts/pack-win.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.10",
+    "@capacitor/core": "^7.6.10",
+    "@capacitor/ios": "^7.6.10",
+    "@lingo-reader/mobi-parser": "^0.4.7",
+    "jszip": "^3.10.1",
+    "libarchive.js": "^2.0.2",
+    "lucide-react": "^0.468.0",
+    "pdfjs-dist": "^5.4.149",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.10",
+    "@types/node": "^26.6.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  }
+}
