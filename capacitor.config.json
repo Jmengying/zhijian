@@ -9,8 +9,16 @@
     "iosScheme": "capacitor"
   },
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
+    "CapacitorHttp": {
+      "enabled": true
+    }
   },
-  "android": { "allowMixedContent": true, "captureInput": true },
-  "ios": { "contentInset": "always", "limitsNavigationsToAppBoundDomains": false }
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  }
 }
