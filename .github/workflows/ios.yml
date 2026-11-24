@@ -29,6 +29,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: 选择最新 Xcode
+        run: |
+          LATEST=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$LATEST" ]; then sudo xcode-select -s "$LATEST"; fi
+          sudo xcodebuild -license accept || true
+
       - name: 打印工具链版本
         run: |
           xcodebuild -version
