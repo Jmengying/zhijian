@@ -1,16 +1,14 @@
-# 用 GitHub Actions 构建 IPA
+# 用 GitHub Actions 产出未签名 IPA
 
-Windows 上无法编译 iOS，但 GitHub 提供免费的 macOS 运行器（`macos-15`，自带 Xcode 16 与 CocoaPods），可以直接在云端产出 IPA。
+Windows 上没有 iOS 工具链，用 GitHub 免费的 macOS 运行器（`macos-15`，自带 Xcode 16 + CocoaPods）编译，**只产出未签名 IPA**，签名由你自己处理。
 
-工作流文件：`.github/workflows/ios.yml`
+工作流：`.github/workflows/ios.yml`
 
 ---
 
-## 一、推到 GitHub
+## 一、推仓库
 
-项目已初始化好 git 仓库并完成首次提交（`.gitignore` 已排除 `node_modules`、`release`、构建缓存、签名文件与社区书源包）。
-
-在 GitHub 新建一个**空仓库**（不要勾选自动生成 README），然后：
+项目已经是 git 仓库并完成提交。在 GitHub 新建空仓库后：
 
 ```bash
 cd D:\readApp
@@ -19,87 +17,68 @@ git branch -M main
 git push -u origin main
 ```
 
-> 仓库建议设为 Private。首次 push 需要 GitHub 的个人访问令牌（PAT）或已配置的 Git 凭据。
+> 建议 Private。keystore、构建产物、社区书源包都已在 `.gitignore` 里，不会推上去。
 
 ---
 
 ## 二、跑构建
 
-有两条触发路径：
+**方式 A：手动**。仓库页 → `Actions` → 左侧 `Build iOS IPA` → `Run workflow`。
 
-1. **手动触发**：仓库页面 → `Actions` → 左侧 `Build iOS IPA` → `Run workflow`，可选择导出方式（`ad-hoc` / `development` / `app-store`，不配置证书时该选项无效）。
-2. **打 tag 自动触发**：`git tag v1.0.0 && git push origin v1.0.0`。
-
-构建大约 5–8 分钟，依次执行：
-
-```
-npm ci → npm run build → cap sync ios → pod install
-→ xcodebuild archive → 打包 Payload → 上传 artifact
-```
-
-完成后在运行记录的 **Artifacts** 里下载 `ZhiJian-iOS`，里面是：
-
-| 场景 | 文件名 | 说明 |
-| --- | --- | --- |
-| 未配置证书 | `ZhiJian-YYYYMMDD-unsigned.ipa` | 未签名，需重签后才能装到普通设备 |
-| 配置了证书 | `ZhiJian-YYYYMMDD-signed.ipa` | 已用你的证书签名，可直接安装 |
-
----
-
-## 三、未签名 IPA 怎么用
-
-未签名包不能直接双击安装（iOS 会校验签名）。常见做法：
-
-- **Windows 上**：爱思助手 / Sideloadly / AltStore，用你的 Apple ID 重签后安装（免费账号签名有效期 7 天，需定期续签）。
-- **越狱设备**：可直接安装。
-- **上架 App Store**：必须配置开发者证书（见下一节）。
-
----
-
-## 四、配置签名证书（可选，产出可直接安装的 IPA）
-
-准备三样东西：
-
-1. `证书.p12`（Apple Developer 后台导出的 iOS Distribution 或 Development 证书，含私钥）
-2. `.mobileprovision` 描述文件（包含要安装设备的 UDID，若用 ad-hoc）
-3. Team ID（Apple Developer 账号的 10 位团队标识）
-
-转成 base64：
+**方式 B：打 tag**。会额外自动创建 Release 并附上 IPA，下载更方便：
 
 ```bash
-# macOS / Linux
-base64 -i cert.p12 | pbcopy          # macOS
-base64 -w0 cert.p12 > cert.txt        # Linux
-
-# Windows PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.p12")) | Set-Clipboard
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("profile.mobileprovision")) | Set-Clipboard
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-在仓库 `Settings → Secrets and variables → Actions` 添加：
+单次约 5–8 分钟。步骤：`npm ci` → `npm run build` → `cap sync ios` → `pod install` → `xcodebuild archive`（不签名）→ 打包 Payload → 上传。
 
-| Secret 名称 | 内容 |
-| --- | --- |
-| `BUILD_CERTIFICATE_BASE64` | 证书 p12 的 base64 |
-| `P12_PASSWORD` | 导出 p12 时设置的密码 |
-| `PROVISIONING_PROFILE_BASE64` | 描述文件的 base64 |
-| `PROVISIONING_PROFILE_SPECIFIER` | 描述文件的 Name（如 `ZhiJian AdHoc`），可在描述文件详情里看到 |
-| `APPLE_TEAM_ID` | 10 位 Team ID |
+产出文件名：`ZhiJian-<版本号>-unsigned.ipa`
 
-配置后再次运行工作流，会走签名分支：导入临时钥匙串 → 手动签名归档 → `xcodebuild -exportArchive` 导出 IPA。
-
-> `ad-hoc` 导出的 IPA 只能装到描述文件里登记过 UDID 的设备；`app-store` 用于上架；`development` 用于开发调试。
+取包位置：运行记录的 **Artifacts → ZhiJian-iOS-ipa**，或（打 tag 时）仓库 **Releases** 页面。
 
 ---
 
-## 五、常见问题
+## 三、这个 IPA 长什么样
 
-| 现象 | 原因与处理 |
+```
+Payload/
+└── App.app/
+    ├── App                      arm64 可执行文件
+    ├── Info.plist               CFBundleIdentifier = com.zhijian.reader
+    ├── Assets.car               图标与启动图
+    ├── Public/                  前端资源（dist 全量）
+    └── (没有 embedded.mobileprovision，也没有 _CodeSignature)
+```
+
+- 架构：`arm64`（真机），用 `-sdk iphoneos` 编译，工作流里会打印 `lipo -info` 结果。
+- 包名：`com.zhijian.reader`，显示名"纸间"，版本取 `package.json` 的 `version`。
+- 未签名，所以直接安装会被 iOS 拒绝。用你自己的方式重签即可：Sideloadly、爱思助手、AltStore、`codesign` + `ldid`、或 Xcode 的 Re-sign 流程都能吃这个包。
+
+重签时注意保持 bundle id 与描述文件一致；若你要换 bundle id，重签工具里改即可，不必回仓库改。
+
+---
+
+## 四、如果要改构建参数
+
+| 需求 | 改哪里 |
 | --- | --- |
-| `xcodebuild: error: The project does not contain a scheme named "App"` | 仓库里缺少共享 scheme。本项目已包含 `ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme`，请确认它被提交 |
-| `pod install` 失败 | 检查 `ios/App/Podfile` 是否被提交，`node_modules/@capacitor/ios` 是否安装成功 |
-| 归档报 `requires a provisioning profile` | 未签名分支应带 `CODE_SIGNING_ALLOWED=NO`；确认没有手动改过 project.pbxproj 的签名设置 |
-| 签名分支报 `No signing certificate "iOS Distribution" found` | p12 导入失败或密码错误，检查 `P12_PASSWORD` |
-| 构建很慢 | 首次运行需下载 CocoaPods 与 npm 依赖；之后有缓存会快一些 |
+| 换 macOS / Xcode 版本 | 工作流 `runs-on: macos-15`；需要特定 Xcode 时加一步 `sudo xcode-select -s /Applications/Xcode_16.2.app` |
+| 改最低系统版本 | `ios/App/App.xcodeproj/project.pbxproj` 的 `IPHONEOS_DEPLOYMENT_TARGET`（当前 14.0） |
+| 改版本号 | 根目录 `package.json` 的 `version`（IPA 文件名与 `CFBundleShortVersionString` 都取它） |
+| 改包名 | `capacitor.config.json` 的 `appId`，再执行一次 `npx cap sync ios` |
+| 想要签名包 | 本工作流不含签名；你在本地/其他流水线重签即可 |
 
-免费额度：公开仓库不限时长，私有仓库每月 2000 分钟（macOS 按 10 倍计费，约 200 分钟额度）。单次 iOS 构建消耗约 60–80 分钟额度。
+---
+
+## 五、常见失败
+
+| 报错 | 原因 |
+| --- | --- |
+| `does not contain a scheme named "App"` | 缺共享 scheme。本项目已包含 `ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` |
+| `App.xcworkspace/contents.xcworkspacedata: no such file` | 缺 workspace 描述文件。本项目已包含，`pod install` 会再改写它 |
+| `Sandbox: bash(...) deny file-read-data` | Xcode 15+ 的脚本沙箱。工作流已传 `ENABLE_USER_SCRIPT_SANDBOXING=NO` |
+| `pod install` 失败 | 确认 `ios/App/Podfile`、`package-lock.json` 已提交，`npm ci` 成功 |
+| `未找到 App.app` | 归档失败，看上一步日志；工作流会列出 xcarchive 目录结构 |
+| Actions 不触发 | 默认分支不是 `main`，或仓库 Actions 被禁用（Settings → Actions → Allow all actions） |

@@ -90,7 +90,7 @@ npm run serve    # 构建后使用：http://localhost:4173（含本地书源代�
 - 桌面版把 `dist/` 装进 Electron 外壳，主进程在 `127.0.0.1` 启动静态服务，因此在线书源可复用 `/__fetch` 代理，不受跨域限制。
 - Android / iOS 通过 `CapacitorHttp` 发原生请求，同样绕过 WebView 的 CORS；`proxyUrl` 在原生环境自动置空。
 - 桌面版为绿色版：所有数据存在程序目录的 `data/` 下；移动端存在应用私有目录。
-- iOS 应用必须由 macOS 上的 Xcode 编译签名，Windows 无法直接产出 IPA。已提供两条路径：GitHub Actions（推送后 Actions → Build iOS IPA → Run workflow，下载 artifact）或本地 Mac 执行 `bash ios/build-ipa.sh`。工程里已配置显示名、图标、启动图、共享 scheme、ATS 明文网络与后台音频。
+- iOS 应用必须由 macOS 上的 Xcode 编译。Windows 下走 GitHub Actions：推仓库后在 Actions → Build iOS IPA → Run workflow，下载未签名 IPA（`ZhiJian-<版本>-unsigned.ipa`），签名自行处理；本地 Mac 也可执行 `bash ios/build-ipa.sh`。工程里已配置显示名、图标、启动图、共享 scheme、workspace 描述文件、ATS 明文网络与后台音频。
 
 ## 数据与隐私
 
