@@ -1,7 +1,7 @@
 {
   "name": "zhijian-reader",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "纸间 · 本地优先的跨平台小说与漫画阅读器",
   "main": "electron/main.cjs",

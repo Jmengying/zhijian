@@ -3638,3 +3638,44 @@ body {
   background: var(--bg);
   padding: 7px 0 9px;
 }
+
+/* ------------------------------------------------------------------ */
+/* 书箱管理                                                             */
+/* ------------------------------------------------------------------ */
+.group-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -4px;
+}
+
+.group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--sep);
+}
+
+.group-row:last-child {
+  border-bottom: none;
+}
+
+.group-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-row-name {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-row-meta {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 2px;
+}

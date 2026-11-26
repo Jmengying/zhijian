@@ -8,7 +8,7 @@ Unicode true
 
 !define APP_NAME "纸间"
 !define APP_ID "ZhiJian"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "1.0.1"
 !define PUBLISHER "ZhiJian"
 !define EXE_NAME "ZhiJian.exe"
 !define SRC_DIR "release\ZhiJian-win32-x64"
@@ -23,7 +23,7 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 BrandingText "${APP_NAME} · 本地优先的阅读器"
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "FileDescription" "${APP_NAME} 安装程序"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"

@@ -9,6 +9,8 @@ import {
   Plus,
   Search,
   Trash2,
+  Pencil,
+  Settings2,
   Upload,
   BookOpen,
   CheckCheck,
@@ -28,9 +30,10 @@ export default function Library() {
   const app = useStore((s) => s.app)
   const setApp = useStore((s) => s.setApp)
   const addGroup = useStore((s) => s.addGroup)
+  const renameGroup = useStore((s) => s.renameGroup)
+  const deleteGroup = useStore((s) => s.deleteGroup)
   const moveBooks = useStore((s) => s.moveBooks)
   const removeBooks = useStore((s) => s.removeBooks)
-  const restoreDemo = useStore((s) => s.restoreDemo)
   const setImportOpen = useUI((s) => s.setImportOpen)
   const openDetail = useUI((s) => s.openDetail)
   const openReader = useUI((s) => s.openReader)
@@ -47,6 +50,9 @@ export default function Library() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [newGroupOpen, setNewGroupOpen] = useState(false)
   const [newGroupName, setNewGroupName] = useState('')
+  const [manageOpen, setManageOpen] = useState(false)
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [deletingGroup, setDeletingGroup] = useState<string | null>(null)
 
   const shelfGroups = useMemo(() => groups.filter((g) => g.type === shelf), [groups, shelf])
   const shelfBooks = useMemo(() => books.filter((b) => b.type === shelf), [books, shelf])
@@ -108,12 +114,36 @@ export default function Library() {
 
   const handleAddGroup = () => {
     const name = newGroupName.trim()
-    if (!name) return
+    if (!name) {
+      toast('请先输入书箱名称')
+      return
+    }
     const g = addGroup(name, shelf)
     setNewGroupName('')
     setNewGroupOpen(false)
     setGroupFilter(g.id)
     toast(`已创建书箱「${name}」`)
+  }
+
+  const handleRename = () => {
+    const name = editing?.name.trim()
+    if (!editing) return
+    if (!name) {
+      toast('请先输入书箱名称')
+      return
+    }
+    renameGroup(editing.id, name)
+    setEditing(null)
+    toast(`已改名为「${name}」`)
+  }
+
+  const handleDeleteGroup = () => {
+    if (!deletingGroup) return
+    const name = groups.find((g) => g.id === deletingGroup)?.name
+    deleteGroup(deletingGroup)
+    if (groupFilter === deletingGroup) setGroupFilter('all')
+    setDeletingGroup(null)
+    toast(name ? `已删除书箱「${name}」` : '已删除书箱')
   }
 
   const continueReading = () => {
@@ -201,6 +231,11 @@ export default function Library() {
         <button className="chip add" onClick={() => setNewGroupOpen(true)}>
           <FolderPlus size={13} /> 新建书箱
         </button>
+        {shelfGroups.length > 0 && (
+          <button className="chip" onClick={() => setManageOpen(true)}>
+            <Settings2 size={13} /> 管理书箱
+          </button>
+        )}
       </div>
 
       {!selectionMode && !query && hero && groupFilter === 'all' && (
@@ -254,14 +289,9 @@ export default function Library() {
           text={query ? '换一个关键词试试。' : '导入 EPUB、TXT、PDF、CBZ 或 CBR 文件，开始你的本地阅读。'}
           action={
             !query && (
-              <>
-                <button className="btn primary" onClick={() => setImportOpen(true)}>
-                  <Upload size={15} /> 导入书籍
-                </button>
-                <button className="btn ghost" onClick={() => restoreDemo()}>
-                  载入示例
-                </button>
-              </>
+              <button className="btn primary" onClick={() => setImportOpen(true)}>
+                <Upload size={15} /> 导入书籍
+              </button>
             )
           }
         />
@@ -399,7 +429,7 @@ export default function Library() {
         title="新建书箱"
         subtitle={shelf === 'novel' ? '小说书架' : '漫画书架'}
         footer={
-          <button className="btn primary" onClick={handleAddGroup} disabled={!newGroupName.trim()}>
+          <button className="btn primary" onClick={handleAddGroup}>
             创建
           </button>
         }
@@ -416,6 +446,96 @@ export default function Library() {
           />
         </div>
       </Sheet>
+
+      <Sheet
+        open={manageOpen}
+        onClose={() => setManageOpen(false)}
+        title="书箱管理"
+        subtitle={`${shelf === 'novel' ? '小说' : '漫画'}书架 · 共 ${shelfGroups.length} 个书箱`}
+      >
+        {shelfGroups.length === 0 ? (
+          <EmptyState
+            icon={<FolderPlus size={22} />}
+            title="还没有书箱"
+            text="用书箱把书按主题、进度或心情分门别类。"
+            action={
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setManageOpen(false)
+                  setNewGroupOpen(true)
+                }}
+              >
+                <FolderPlus size={15} /> 新建书箱
+              </button>
+            }
+          />
+        ) : (
+          <div className="group-list">
+            {shelfGroups.map((g) => (
+              <div className="group-row" key={g.id}>
+                <div className="group-row-main">
+                  <div className="group-row-name">{g.name}</div>
+                  <div className="group-row-meta">
+                    {shelfBooks.filter((b) => b.groupId === g.id).length} 本
+                  </div>
+                </div>
+                <IconButton
+                  label="重命名书箱"
+                  onClick={() => {
+                    setManageOpen(false)
+                    setEditing({ id: g.id, name: g.name })
+                  }}
+                >
+                  <Pencil size={15} />
+                </IconButton>
+                <IconButton
+                  label="删除书箱"
+                  onClick={() => {
+                    setManageOpen(false)
+                    setDeletingGroup(g.id)
+                  }}
+                >
+                  <Trash2 size={15} />
+                </IconButton>
+              </div>
+            ))}
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title="重命名书箱"
+        subtitle="书架里的书不受影响"
+        footer={
+          <button className="btn primary" onClick={handleRename}>
+            保存
+          </button>
+        }
+      >
+        <div className="field">
+          <label>书箱名称</label>
+          <input
+            className="text-input"
+            autoFocus
+            placeholder="例如：睡前读物、已完结"
+            value={editing?.name || ''}
+            onChange={(e) => setEditing((v) => (v ? { ...v, name: e.target.value } : v))}
+            onKeyDown={(e) => e.key === 'Enter' && handleRename()}
+          />
+        </div>
+      </Sheet>
+
+      <Confirm
+        open={!!deletingGroup}
+        onClose={() => setDeletingGroup(null)}
+        onConfirm={handleDeleteGroup}
+        title="删除这个书箱？"
+        text="书箱里的书不会被删除，会移到「未分组」。"
+        confirmText="删除"
+      />
 
       <Confirm
         open={deleteOpen}

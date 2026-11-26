@@ -22,7 +22,6 @@ import {
   BookOpen,
   Type,
   Database,
-  Sparkles,
   Wifi,
 } from 'lucide-react'
 import { useStore } from '../store/useStore'
@@ -43,12 +42,10 @@ export default function Profile() {
   const setApp = useStore((s) => s.setApp)
   const toast = useUI((s) => s.toast)
   const clearLibrary = useStore((s) => s.clearLibrary)
-  const restoreDemo = useStore((s) => s.restoreDemo)
   const exportData = useStore((s) => s.exportData)
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
-  const [restoreOpen, setRestoreOpen] = useState(false)
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null)
   const [proxy, setProxy] = useState(app.proxyUrl)
   const avatarRef = useRef<HTMLInputElement>(null)
@@ -326,15 +323,6 @@ export default function Profile() {
                 </div>
                 <ChevronRight size={15} color="var(--text3)" />
               </button>
-              <button className="set-row" style={{ padding: '11px 0' }} onClick={() => setRestoreOpen(true)}>
-                <div className="set-row-icon">
-                  <Sparkles size={15} />
-                </div>
-                <div className="set-row-main">
-                  <div className="set-row-title">载入示例书架</div>
-                  <div className="set-row-sub">4 本小说 + 2 本原创漫画</div>
-                </div>
-              </button>
               <button className="set-row" style={{ padding: '11px 0' }} onClick={() => setClearOpen(true)}>
                 <div className="set-row-icon" style={{ color: 'var(--danger)' }}>
                   <Trash2 size={15} />
@@ -439,19 +427,6 @@ export default function Profile() {
         title="清空全部本地数据？"
         text="所有书籍、封面、阅读进度、书签与阅读统计都会被删除，且无法恢复。建议先导出阅读数据。"
         confirmText="清空"
-      />
-
-      <Confirm
-        open={restoreOpen}
-        onClose={() => setRestoreOpen(false)}
-        onConfirm={() => {
-          restoreDemo()
-          toast('示例书架已载入')
-        }}
-        title="载入示例书架？"
-        text="会添加 4 本小说和 2 本原创漫画，已存在的示例书籍不会重复添加。"
-        confirmText="载入"
-        danger={false}
       />
     </div>
   )

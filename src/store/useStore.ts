@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AppSettings, Book, Bookmark, BookSource, DayStat, Group, Progress, Profile, ReaderSettings, ShelfType } from '../types'
-import { buildDemoBooks, DEMO_GROUPS, DEMO_PROGRESS } from '../lib/demo'
 import { deleteBooks as dbDelete, getMeta, loadBooks, putBook, putBooks, setMeta } from '../lib/db'
 import { dateKey } from '../lib/stats'
 
@@ -107,7 +106,6 @@ interface State {
   setApp: (patch: Partial<AppSettings>) => void
   setProfile: (patch: Partial<Profile>) => void
   clearLibrary: () => void
-  restoreDemo: () => void
   exportData: () => string
 }
 
@@ -161,14 +159,12 @@ export const useStore = create<State>()(
           } else {
             await setMeta('sources', get().sources)
           }
-          // 默认书架为空，示例书籍只在用户点击「载入示例」时写入
-          // 兼容旧版本：自动写入的演示书架在升级后清理一次，避免残留测试数据
+          // 默认书架为空。兼容旧版本：早期自动写入的示例书（id 以 demo- 开头）清理一次
           let nextBooks = books
           if (localStorage.getItem('zhijian-seeded-v1')) {
-            const demoIds = new Set(buildDemoBooks().map((b) => b.id))
-            const kept = books.filter((b) => !demoIds.has(b.id))
+            const kept = books.filter((b) => !b.id.startsWith('demo-'))
             if (kept.length !== books.length) {
-              await dbDelete(books.filter((b) => demoIds.has(b.id)).map((b) => b.id))
+              await dbDelete(books.filter((b) => b.id.startsWith('demo-')).map((b) => b.id))
               nextBooks = kept
               if (!kept.length) {
                 set({ books: [], progress: {}, bookmarks: [], stats: {}, groups: [] })
@@ -352,19 +348,6 @@ export const useStore = create<State>()(
         const ids = get().books.map((b) => b.id)
         set({ books: [], progress: {}, bookmarks: [], stats: {} })
         dbDelete(ids)
-      },
-
-      restoreDemo: () => {
-        const demo = buildDemoBooks()
-        const prog: Record<string, Progress> = {}
-        DEMO_PROGRESS.forEach((p) => (prog[p.bookId] = p))
-        set((s) => ({
-          books: demo,
-          progress: { ...prog, ...s.progress },
-          groups: s.groups.length ? s.groups : DEMO_GROUPS,
-          // 不再注入演示统计：阅读时长只应反映真实阅读，否则与「统计」页对不上
-        }))
-        putBooks(demo)
       },
 
       exportData: () => {
