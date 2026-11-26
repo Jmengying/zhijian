@@ -75,9 +75,14 @@ fs.writeFileSync(
 )
 
 // 4. 写入图标与版本信息
+// 程序正在运行时无法直接覆盖 exe，先写到副本再替换，失败则回滚
 if (fs.existsSync(iconPath)) {
+  const tmpPath = `${exePath}.building`
+  const backupPath = `${exePath}.old`
+  fs.copyFileSync(exePath, tmpPath)
+
   const ResEdit = await import('resedit')
-  const data = fs.readFileSync(exePath)
+  const data = fs.readFileSync(tmpPath)
   const exe = ResEdit.NtExecutable.from(data, { ignoreCert: true })
   const res = ResEdit.NtExecutableResource.from(exe)
 
@@ -95,8 +100,10 @@ if (fs.existsSync(iconPath)) {
   const vis = ResEdit.Resource.VersionInfo.fromEntries(res.entries)
   if (vis.length) {
     const vi = vis[0]
-    vi.setFileVersion(1, 0, 0, 0)
-    vi.setProductVersion(1, 0, 0, 0)
+    const pkgVersion = pkg.version || '1.0.0'
+    const [maj, min, pat] = pkgVersion.split('.').map((n) => parseInt(n, 10) || 0)
+    vi.setFileVersion(maj, min, pat, 0)
+    vi.setProductVersion(maj, min, pat, 0)
     for (const lang of vi.getAllLanguagesForStringValues()) {
       vi.setStringValues(lang, {
         ProductName: '纸间',
@@ -105,15 +112,47 @@ if (fs.existsSync(iconPath)) {
         LegalCopyright: 'Copyright © 2026 ZhiJian',
         OriginalFilename: 'ZhiJian.exe',
         InternalName: 'ZhiJian',
+        FileVersion: pkgVersion,
+        ProductVersion: pkgVersion,
       })
     }
     vi.outputToResourceEntries(res.entries)
   }
 
   res.outputResource(exe)
-  const branded = Buffer.from(exe.generate())
-  fs.writeFileSync(exePath, branded)
-  console.log('图标与版本信息已写入，大小', (branded.length / 1024 / 1024).toFixed(1), 'MB')
+  fs.writeFileSync(tmpPath, Buffer.from(exe.generate()))
+
+  try {
+    try {
+      if (fs.existsSync(backupPath)) fs.rmSync(backupPath, { force: true })
+    } catch {
+      /* 删除受限时忽略，下次会覆盖 */
+    }
+    fs.renameSync(exePath, backupPath)
+  } catch {
+    console.warn('⚠ 纸间正在运行，exe 未能替换（关掉程序后重跑本脚本即可）')
+    try {
+      fs.rmSync(tmpPath, { force: true })
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (fs.existsSync(tmpPath)) {
+    try {
+      fs.renameSync(tmpPath, exePath)
+      try {
+        fs.rmSync(backupPath, { force: true })
+      } catch {
+        /* ignore */
+      }
+      const size = fs.statSync(exePath).size / 1024 / 1024
+      console.log(`图标与版本信息已写入（${pkg.version}），大小 ${size.toFixed(1)} MB`)
+    } catch (e) {
+      if (fs.existsSync(backupPath) && !fs.existsSync(exePath)) fs.renameSync(backupPath, exePath)
+      throw e
+    }
+  }
 }
 
 console.log('已生成：', outDir)
