@@ -600,13 +600,40 @@ export default function Reader() {
     }
   }, [settings.keepAwake])
 
+  // 阅读时长统计：按真实经过时间累计
+  // 注意依赖只能是 book.id —— 翻页会更新 books 数组（lastReadAt），
+  // 若依赖整个 book 对象，计时器每翻一页就被重置，时长永远记不上。
   useEffect(() => {
-    if (!book) return
+    const bookId = book?.id
+    if (!bookId) return
+    let last = Date.now()
+
+    const flush = () => {
+      const now = Date.now()
+      const delta = Math.round((now - last) / 1000)
+      last = now
+      if (delta > 0) addTime(bookId, Math.min(delta, 180))
+    }
+
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') addTime(book.id, 10)
-    }, 10000)
-    return () => window.clearInterval(timer)
-  }, [book, addTime])
+      if (document.visibilityState === 'visible') flush()
+      else last = Date.now()
+    }, 15000)
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') last = Date.now()
+      else flush()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('pagehide', flush)
+
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [book?.id, addTime])
 
   /* ---------------- keyboard ---------------- */
   useEffect(() => {

@@ -17,11 +17,13 @@ export default function StatsPage() {
   const totalSeconds = Object.values(stats).reduce((n, d) => n + d.seconds, 0)
   const activeDays = Object.values(stats).filter((d) => d.seconds > 30).length
   const last30Seconds = days30.reduce((n, d) => n + (stats[d]?.seconds || 0), 0)
-  const avg = Math.round(last30Seconds / 30 / 60)
+  const avg = Math.round((last30Seconds / 30 / 60) * 10) / 10
   const weekSeconds = days7.reduce((n, d) => n + (stats[d]?.seconds || 0), 0)
   const streak = calcStreak(stats)
-  const todayMinutes = Math.round((stats[dateKey()]?.seconds || 0) / 60)
-  const goalPct = Math.min(100, Math.round((todayMinutes / Math.max(1, reader.dailyGoal)) * 100))
+  const todaySeconds = stats[dateKey()]?.seconds || 0
+  const todayMinutes = Math.round(todaySeconds / 60)
+  // 按秒计算进度，读几十秒也能看到圆环动起来
+  const goalPct = Math.min(100, Math.round((todaySeconds / (Math.max(1, reader.dailyGoal) * 60)) * 100))
 
   const perBook = useMemo(() => {
     const map: Record<string, number> = {}
@@ -100,7 +102,9 @@ export default function StatsPage() {
             {Math.floor(totalSeconds / 3600)}
             <small>小时</small>
           </div>
-          <div className="stat-foot">累计 {Math.round(totalSeconds / 60)} 分钟 · {activeDays} 个阅读日</div>
+          <div className="stat-foot">
+            累计 {totalSeconds < 60 ? (totalSeconds > 0 ? '不到 1' : 0) : Math.round(totalSeconds / 60)} 分钟 · {activeDays} 个阅读日
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">
@@ -117,7 +121,7 @@ export default function StatsPage() {
             <BarChart3 size={12} /> 本周阅读
           </div>
           <div className="stat-value">
-            {Math.round(weekSeconds / 60)}
+            {weekSeconds < 60 ? (weekSeconds > 0 ? '<1' : 0) : Math.round(weekSeconds / 60)}
             <small>分钟</small>
           </div>
           <div className="stat-foot">比上周更专注一点</div>
@@ -146,8 +150,11 @@ export default function StatsPage() {
             <Target size={14} color="var(--accent)" /> 今日阅读目标
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--text2)', marginTop: 4 }}>
-            已读 {todayMinutes} 分钟，目标 {reader.dailyGoal} 分钟
-            {goalPct >= 100 ? ' · 已达成，今天很充实。' : ` · 还差 ${Math.max(0, reader.dailyGoal - todayMinutes)} 分钟`}
+            已读 {todaySeconds < 60 ? `${Math.max(1, Math.round(todaySeconds))} 秒` : `${todayMinutes} 分钟`}
+            ，目标 {reader.dailyGoal} 分钟
+            {goalPct >= 100
+              ? ' · 已达成，今天很充实。'
+              : ` · 还差 ${reader.dailyGoal - todayMinutes > 0 ? `${reader.dailyGoal - todayMinutes} 分钟` : '不到 1 分钟'}`}
           </div>
         </div>
       </div>

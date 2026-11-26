@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AppSettings, Book, Bookmark, BookSource, DayStat, Group, Progress, Profile, ReaderSettings, ShelfType } from '../types'
-import { buildDemoBooks, buildDemoStats, DEMO_GROUPS, DEMO_PROGRESS } from '../lib/demo'
+import { buildDemoBooks, DEMO_GROUPS, DEMO_PROGRESS } from '../lib/demo'
 import { deleteBooks as dbDelete, getMeta, loadBooks, putBook, putBooks, setMeta } from '../lib/db'
 import { dateKey } from '../lib/stats'
 
@@ -362,7 +362,7 @@ export const useStore = create<State>()(
           books: demo,
           progress: { ...prog, ...s.progress },
           groups: s.groups.length ? s.groups : DEMO_GROUPS,
-          stats: Object.keys(s.stats).length ? s.stats : buildDemoStats(),
+          // 不再注入演示统计：阅读时长只应反映真实阅读，否则与「统计」页对不上
         }))
         putBooks(demo)
       },

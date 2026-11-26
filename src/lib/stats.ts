@@ -30,6 +30,8 @@ export function calcStreak(stats: Record<string, DayStat>): number {
 }
 
 export function fmtDuration(seconds: number, compact = false) {
+  if (!seconds || seconds <= 0) return compact ? '0m' : '0 分钟'
+  if (seconds < 60) return compact ? '<1m' : '不到 1 分钟'
   const m = Math.round(seconds / 60)
   if (compact) {
     if (m < 60) return `${m}m`

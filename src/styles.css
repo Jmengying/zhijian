@@ -3596,3 +3596,45 @@ a {
   text-indent: 0;
   letter-spacing: 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* 书源页：防横向溢出 + 搜索栏随滚动固定                                */
+/* ------------------------------------------------------------------ */
+
+/* 任何超长内容（报错、URL、评论）都不允许把页面撑出横向滚动 */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.source-status .tag {
+  max-width: 100%;
+}
+
+.source-status .tag .tag-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-note,
+.discover-note span,
+.result-meta {
+  overflow-wrap: anywhere;
+}
+
+.source-card-top {
+  min-width: 0;
+}
+
+/* 书源列表很长（可到数百个），搜索栏随滚动固定在顶部栏下方 */
+.page > .search-line {
+  position: sticky;
+  /* mobile-bar 吸顶后的高度（10+30+10），把它顶在下方 */
+  top: calc(50px + var(--safe-t, 0px));
+  z-index: 24;
+  background: var(--bg);
+  padding: 7px 0 9px;
+}

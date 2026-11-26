@@ -273,7 +273,9 @@ export default function Discover() {
       <div className="discover-search">
         <h2>跨源搜索</h2>
         <p>同时检索所有已启用书源，结果按关键词相关性排序，可先预览详情再决定是否加入书架。</p>
-        <div className="search-line">
+      </div>
+
+      <div className="search-line">
           <Search size={16} className="search-ico" />
           <input
             className="search-input"
@@ -289,18 +291,31 @@ export default function Discover() {
         </div>
         {(statuses.length > 0 || searching) && (
           <div className="source-status">
-            {statuses.map((s) => (
-              <span className="tag" key={s.id}>
-                {s.state === 'working' ? (
-                  <Loader2 size={11} className="spin" />
-                ) : s.state === 'error' ? (
-                  <AlertCircle size={11} color="var(--danger)" />
-                ) : (
-                  <Check size={11} color="#2E8B6D" />
-                )}
-                {s.name} · {s.state === 'working' ? '检索中' : s.state === 'error' ? s.error || '失败' : `${s.count} 条`}
-              </span>
-            ))}
+            {statuses.map((s) => {
+              const errText = s.state === 'error' ? s.error || '失败' : ''
+              const shown =
+                s.state === 'working'
+                  ? '检索中'
+                  : s.state === 'error'
+                    ? errText.length > 36
+                      ? `${errText.slice(0, 36)}…`
+                      : errText
+                    : `${s.count} 条`
+              return (
+                <span className="tag" key={s.id} title={errText || undefined}>
+                  {s.state === 'working' ? (
+                    <Loader2 size={11} className="spin" />
+                  ) : s.state === 'error' ? (
+                    <AlertCircle size={11} color="var(--danger)" />
+                  ) : (
+                    <Check size={11} color="#2E8B6D" />
+                  )}
+                  <span className="tag-text">
+                    {s.name} · {shown}
+                  </span>
+                </span>
+              )
+            })}
             {!searching && results.length > 0 && (
               <span className="tag accent">
                 <Sparkles size={11} /> 共 {results.length} 条结果
@@ -315,7 +330,6 @@ export default function Discover() {
             编码及 JSON API，多页章节会连续抓取并缓存到本机。网络站点若被 CORS 拦截，可在「我的 → 网络代理」配置代理。
           </span>
         </div>
-      </div>
 
       {searched && !searching && results.length === 0 && errors > 0 && (
         <EmptyState
@@ -460,9 +474,11 @@ export default function Discover() {
                   <div className="source-url">{s.bookSourceUrl || '本地内置数据源'}</div>
                 </div>
                 <Toggle on={s.enabled} onChange={() => toggleSource(s.id)} />
-                <button className="icon-btn" aria-label="删除书源" onClick={() => setDeleteSource(s.id)}>
-                  <Trash2 size={15} />
-                </button>
+                {!s.builtin && (
+                  <button className="icon-btn" aria-label="删除书源" onClick={() => setDeleteSource(s.id)}>
+                    <Trash2 size={15} />
+                  </button>
+                )}
               </div>
               {s.bookSourceComment && <div className="source-note">{s.bookSourceComment}</div>}
               <div className="source-caps">
