@@ -68,6 +68,11 @@ if (!fs.existsSync(exePath)) {
   fs.renameSync(path.join(outDir, 'electron.exe'), exePath)
 }
 fs.copyFileSync(asarOut, path.join(outDir, 'resources', 'app.asar'))
+// 便携版标记：主进程据此把用户数据写到同级 data/ 目录
+fs.writeFileSync(
+  path.join(outDir, 'portable.txt'),
+  '便携版标记：删除此文件后，应用会把数据存到 %APPDATA%\\ZhiJian\n',
+)
 
 // 4. 写入图标与版本信息
 if (fs.existsSync(iconPath)) {

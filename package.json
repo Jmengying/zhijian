@@ -13,7 +13,8 @@
     "serve": "node server.mjs",
     "dist:android": "cd android && gradlew.bat assembleRelease",
     "dist:win": "electron-builder --win --x64",
-    "pack:win": "node scripts/pack-win.mjs"
+    "pack:win": "node scripts/pack-win.mjs",
+    "dist:win:setup": "node scripts/make-installer.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.10",

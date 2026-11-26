@@ -15,8 +15,28 @@ compression: maximum
 win:
   icon: build/icon.ico
   target:
+    - target: nsis
+      arch: [x64]
     - target: portable
       arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 纸间
+  uninstallDisplayName: 纸间 ZhiJian
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  artifactName: ZhiJian-${version}-setup.exe
+  installerLanguages:
+    - zh_CN
+  language: '2052'
 portable:
   artifactName: ZhiJian-${version}-portable.exe
   requestExecutionLevel: user

@@ -12,10 +12,16 @@ const fs = require('node:fs')
 const http = require('node:http')
 const os = require('node:os')
 
-// 便携模式：用户数据放在程序目录旁的 data 文件夹，不写系统盘
+// 统一应用名，安装版的用户数据落在 %APPDATA%\ZhiJian
+app.setName('ZhiJian')
+
+// 便携模式：仅当 exe 同级存在 portable.txt 时，把用户数据放在程序目录，
+// 安装版（NSIS）走系统默认的 %APPDATA%\ZhiJian，卸载时可随应用一起清理
 const PORTABLE_DATA = (() => {
   try {
-    const dir = path.join(path.dirname(process.execPath), 'data')
+    const exeDir = path.dirname(process.execPath)
+    if (!fs.existsSync(path.join(exeDir, 'portable.txt'))) return null
+    const dir = path.join(exeDir, 'data')
     fs.mkdirSync(dir, { recursive: true })
     return dir
   } catch {
