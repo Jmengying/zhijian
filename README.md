@@ -8,10 +8,9 @@
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # 产物在 dist/
-npm run serve    # 构建后使用：http://localhost:4173（含本地书源代理）
+npm run serve   
 ```
 
-首次打开会载入 4 本原创小说 + 2 本原创漫画作为示例；也可以直接导入自己的文件。
 
 ## 功能
 
@@ -50,21 +49,6 @@ npm run serve    # 构建后使用：http://localhost:4173（含本地书源代�
 - 构建产物：`npm run serve` 启动的 Node 服务同样提供 `/__fetch?url=…`
 - 默认代理已写入「我的 → 网络代理」；部署为纯静态站点时需替换成你自己的 CORS 代理。
 
-### 940 个社区书源的实测结论
-
-使用 `8月精选书源940个.json` 验证：
-
-- 940 个源可完整导入（+1 个内置示例源），导入过程无报错；批量源默认停用。
-- 规则中包含 `java.*`、`webView` 或大量 `@js` 的源，纯网页环境无法完全兼容（约 489 个含 JS、246 个含 Java、47 个需要 WebView）。
-- 站点改版会让旧规则失效，部分源本身标注「搜索失效」。
-- 在人工抽样的 15 个普通规则源中：
-  - **95590小说**：搜索 → 1214 章目录 → 正文 21,548 字，完整可读；
-  - **错层小说**：搜索「剑来」→ 返回 7 条 → 打开目录 → 正文 15,889 字，完整可读；
-  - 若初文学：搜索可用，但站点目录改为 AJAX 加载，目录/正文失败；
-  - 棉花糖：搜索与 1312 章目录可用，正文规则失效；
-  - 其余多数为 404、403、域名失效或规则不匹配。
-
-因此：**导入与搜索引擎可用，但社区书源能否读完取决于源规则是否仍然匹配站点**。建议先用单个源测试，再决定是否批量启用。若要更高覆盖率，需要针对站点更新规则，或在原生壳中补齐 Legado 的 Java / WebView 能力。
 
 ### 规则兼容范围
 
@@ -84,13 +68,7 @@ npm run serve    # 构建后使用：http://localhost:4173（含本地书源代�
 | --- | --- | --- |
 | Windows | `release/ZhiJian-win32-x64/ZhiJian.exe` | Electron 便携版，`npm run build && node scripts/pack-win.mjs` |
 | Android | `release/ZhiJian-1.0.0.apk` | Capacitor + Gradle，`npm run build && npx cap sync android && cd android && ./gradlew assembleRelease` |
-| iOS | `ios/` Xcode 工程 | 需 macOS；或推送后由 GitHub Actions 云端构建（`.github/workflows/ios.yml`） |
 | Web / PWA | `dist/` | `npm run build`，可部署为静态站点 |
-
-- 桌面版把 `dist/` 装进 Electron 外壳，主进程在 `127.0.0.1` 启动静态服务，因此在线书源可复用 `/__fetch` 代理，不受跨域限制。
-- Android / iOS 通过 `CapacitorHttp` 发原生请求，同样绕过 WebView 的 CORS；`proxyUrl` 在原生环境自动置空。
-- 桌面版为绿色版：所有数据存在程序目录的 `data/` 下；移动端存在应用私有目录。
-- iOS 应用必须由 macOS 上的 Xcode 编译。Windows 下走 GitHub Actions：推仓库后在 Actions → Build iOS IPA → Run workflow，下载未签名 IPA（`ZhiJian-<版本>-unsigned.ipa`），签名自行处理；本地 Mac 也可执行 `bash ios/build-ipa.sh`。工程里已配置显示名、图标、启动图、共享 scheme、workspace 描述文件、ATS 明文网络与后台音频。
 
 ## 数据与隐私
 
